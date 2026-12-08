@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ambil versi dari git tag terakhir
+VERSION=$(git describe --tags --abbrev=0 || echo "0.1.0")
+TARGET_DIR="release/$VERSION"
+
+# hapus build lama
+rm -rf "$TARGET_DIR"
+mkdir -p "$TARGET_DIR"
+
+# build binary untuk beberapa target
+zig build -Drelease-fast -Dtarget=x86_64-linux-gnu
+cp zig-out/bin/jmf "$TARGET_DIR/jmf-linux-amd64"
+
+zig build -Drelease-fast -Dtarget=aarch64-linux-gnu
+cp zig-out/bin/jmf "$TARGET_DIR/jmf-linux-arm64"
+
+zig build -Drelease-fast -Dtarget=x86_64-windows-gnu
+cp zig-out/bin/jmf.exe "$TARGET_DIR/jmf-windows-amd64.exe"
+
+zig build -Drelease-fast -Dtarget=x86_64-macos-gnu
+cp zig-out/bin/jmf "$TARGET_DIR/jmf-macos-amd64"
+
+# buat checksum
+cd "$TARGET_DIR"
+sha256sum * > SHA256SUMS.txt
+cd -
+
+echo "Release artifacts built in $TARGET_DIR"
+echo "Tag $VERSION"
