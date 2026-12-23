@@ -5,6 +5,23 @@ const config = @import("config.zig");
 const color = @import("color.zig");
 
 pub const State = enum { ready, playing, paused, game_over };
+const Pattern = enum { full, checker, stripes, pyramid, funnel, diamond, frame };
+
+fn hasBrick(pattern: Pattern, row: usize, col: usize) bool {
+    // Distance from the nearest side, and from the top or bottom.
+    const x = @min(col, config.cols - 1 - col);
+    const y = @min(row, config.rows - 1 - row);
+    return switch (pattern) {
+        .full => true,
+        .checker => (row + col) % 2 == 0,
+        .stripes => x % 2 == 0,
+        .pyramid => x + row >= 4,
+        .funnel => x + 1 >= row,
+        .diamond => x + y >= 3,
+        .frame => x == 0 or y == 0 or (x >= 3 and y == 2),
+    };
+}
+
 pub const Game = struct {
     paddle_x: f32 = (config.screen_w - config.paddle_w) / 2,
     ball: sdl.FRect = .{ .x = 0, .y = 0, .w = config.ball_size, .h = config.ball_size },
@@ -18,7 +35,30 @@ pub const Game = struct {
     level: u32 = 1,
     state: State = .ready,
     breaker: bool = false,
+    pattern: ?Pattern = null,
 
+    pub fn init() Game {
+        var game: Game = .{};
+        game.arrange();
+        return game;
+    }
+
+    fn arrange(self: *Game) void {
+        var prng = std.Random.DefaultPrng.init(sdl.timer.performanceCounter());
+        const random = prng.random();
+
+        var next = random.enumValue(Pattern);
+        while (next == self.pattern) next = random.enumValue(Pattern);
+        self.pattern = next;
+
+        self.remaining = 0;
+        for (0..config.rows) |row| {
+            for (0..config.cols) |col| {
+                self.bricks[row][col] = hasBrick(next, row, col);
+                if (self.bricks[row][col]) self.remaining += 1;
+            }
+        }
+    }
     pub fn launch(self: *Game) void {
         if (self.state != .ready) return;
         self.vx = self.speed * 0.5;
@@ -121,8 +161,7 @@ pub const Game = struct {
     fn nextLevel(self: *Game) void {
         self.level += 1;
         self.lives = 3;
-        self.bricks = @splat(@splat(true));
-        self.remaining = config.rows * config.cols;
+        self.arrange();
         self.speed = @min(config.start_speed + 40.0 * @as(f32, @floatFromInt(self.level - 1)), config.max_speed);
         self.state = .ready;
     }

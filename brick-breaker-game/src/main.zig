@@ -34,7 +34,7 @@ pub fn main() !void {
 
     const renderer = both.renderer;
 
-    var game: gm.Game = .{};
+    var game: gm.Game = .init();
     var last = sdl.timer.ticksNs();
     var left = false;
     var right = false;
@@ -60,7 +60,7 @@ pub fn main() !void {
                         } else if (game.state == .paused) {
                             game.state = .playing;
                         },
-                        .r => game = .{},
+                        .r => game = .init(),
                         else => {},
                     }
                 },
