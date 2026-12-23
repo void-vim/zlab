@@ -1,6 +1,8 @@
 const std = @import("std");
 const sdl = @import("sdl3");
 
+const audio = @import("audio.zig");
+
 const screen_w = 800;
 const screen_h = 600;
 
@@ -231,7 +233,10 @@ fn draw(renderer: sdl.Renderer, game: *const Game) !void {
 }
 
 pub fn main() !void {
-    try sdl.init(.{ .video = true });
+    sdl.init(.{ .video = true, .audio = true }) catch |err| {
+        std.debug.print("SDL init failed: {s}\n", .{sdl.lastErrorText()});
+        return err;
+    };
     defer sdl.quit();
 
     const both = try sdl.createWindowAndRenderer(
@@ -241,8 +246,14 @@ pub fn main() !void {
         .{},
     );
 
+    var start_sound = try audio.Sound.load("./src/audio/game_start.wav");
+    var end_sound = try audio.Sound.load("./src/audio/game_over.wav");
+    try start_sound.play();
+
     defer both.window.deinit();
     defer both.renderer.deinit();
+    defer start_sound.deinit();
+    defer end_sound.deinit();
 
     const renderer = both.renderer;
 
@@ -298,7 +309,9 @@ pub fn main() !void {
         if (game.state == .ready or game.state == .playing)
             game.movePaddle(game.paddle_x + dir * paddle_speed * dt);
 
+        const prev_state = game.state;
         game.update(dt);
+        if (prev_state != .game_over and game.state == .game_over) try end_sound.play();
         try draw(renderer, &game);
         sdl.timer.delay(4); // don't spin the CPU at 100%
     }

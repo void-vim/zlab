@@ -1,4 +1,3 @@
-
 { pkgs ? import <nixpkgs> {} }:
 
 let
@@ -9,6 +8,11 @@ let
     libxkbcommon
     libdecor
     libGL
+
+    # audio
+    pipewire
+    libpulseaudio
+    alsa-lib
   ];
 in
 pkgs.mkShell {
