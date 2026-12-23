@@ -20,14 +20,17 @@ pub fn main() !void {
         .{},
     );
 
-    var start_sound = try audio.Sound.load("./src/audio/game_start.wav");
-    var end_sound = try audio.Sound.load("./src/audio/game_over.wav");
-    try start_sound.play();
+    var sound_start = try audio.Sound.load("./src/audio/game_start.wav");
+    try sound_start.play();
+    var sound_end = try audio.Sound.load("./src/audio/game_over.wav");
+    var sound_breaker = try audio.Sound.load("./src/audio/breaker.wav");
 
     defer both.window.deinit();
     defer both.renderer.deinit();
-    defer start_sound.deinit();
-    defer end_sound.deinit();
+
+    defer sound_start.deinit();
+    defer sound_end.deinit();
+    defer sound_breaker.deinit();
 
     const renderer = both.renderer;
 
@@ -84,8 +87,10 @@ pub fn main() !void {
             game.movePaddle(game.paddle_x + dir * config.paddle_speed * dt);
 
         const prev_state = game.state;
+        game.breaker = false;
         game.update(dt);
-        if (prev_state != .game_over and game.state == .game_over) try end_sound.play();
+        if (game.breaker) try sound_breaker.play();
+        if (prev_state != .game_over and game.state == .game_over) try sound_end.play();
         try gm.draw(renderer, &game);
         sdl.timer.delay(4); // don't spin the CPU at 100%
     }

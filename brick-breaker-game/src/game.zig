@@ -17,6 +17,7 @@ pub const Game = struct {
     lives: u32 = 3,
     level: u32 = 1,
     state: State = .ready,
+    breaker: bool = false,
 
     pub fn launch(self: *Game) void {
         if (self.state != .ready) return;
@@ -86,7 +87,7 @@ pub const Game = struct {
     }
 
     /// Removes the first brick touching the ball. Returns true if there was one.
-    fn hitBrick(self: *Game) bool {
+    pub fn hitBrick(self: *Game) bool {
         for (0..config.rows) |row| {
             for (0..config.cols) |col| {
                 if (!self.bricks[row][col]) continue;
@@ -97,6 +98,7 @@ pub const Game = struct {
                 self.remaining -= 1;
                 self.score += @intCast((config.rows - row) * 10);
                 self.speedUp(1.01);
+                self.breaker = true;
                 return true;
             }
         }
