@@ -14,12 +14,24 @@ const bricks_top = 60;
 
 const paddle_w = 110;
 const paddle_h = 14;
-const paddle_y = screen_h - 40;
+const paddle_y = screen_h - 10;
 const paddle_speed = 600.0; // pixels per second
 
 const ball_size = 12;
 const start_speed = 360.0;
 const max_speed = 700.0;
+
+const gruvbox = struct {
+    const bg: sdl.Color = .rgb(0x28, 0x28, 0x28);
+    const fg: sdl.Color = .rgb(0xeb, 0xdb, 0xb2);
+    const red: sdl.Color = .rgb(0xfb, 0x49, 0x34);
+    const orange: sdl.Color = .rgb(0xfe, 0x80, 0x19);
+    const yellow: sdl.Color = .rgb(0xfa, 0xbd, 0x2f);
+    const green: sdl.Color = .rgb(0xb8, 0xbb, 0x26);
+    const aqua: sdl.Color = .rgb(0x8e, 0xc0, 0x7c);
+    const blue: sdl.Color = .rgb(0x83, 0xa5, 0x98);
+    const purple: sdl.Color = .rgb(0xd3, 0x86, 0x9b);
+};
 
 const State = enum { ready, playing, paused, game_over };
 
@@ -136,6 +148,7 @@ const Game = struct {
 
     fn nextLevel(self: *Game) void {
         self.level += 1;
+        self.lives = 3;
         self.bricks = @splat(@splat(true));
         self.remaining = rows * cols;
         self.speed = @min(start_speed + 40.0 * @as(f32, @floatFromInt(self.level - 1)), max_speed);
@@ -174,31 +187,34 @@ fn centeredText(renderer: sdl.Renderer, y: f32, str: [:0]const u8) !void {
 }
 
 fn draw(renderer: sdl.Renderer, game: *const Game) !void {
-    const colors = [rows][3]u8{
-        .{ 231, 76, 60 },  .{ 230, 126, 34 }, .{ 241, 196, 15 },
-        .{ 46, 204, 113 }, .{ 52, 152, 219 }, .{ 155, 89, 182 },
+    // One per brick row, top to bottom.
+    const colors = [rows]sdl.Color{
+        gruvbox.red,   gruvbox.orange, gruvbox.yellow,
+        gruvbox.green, gruvbox.blue,   gruvbox.purple,
     };
 
     // Background
-    try renderer.setDrawColor(.rgb(20, 22, 30));
+    try renderer.setDrawColor(gruvbox.bg);
     try renderer.clear();
 
     // Bricks
     for (0..rows) |row| {
-        try renderer.setDrawColor(.rgb(colors[row][0], colors[row][1], colors[row][2]));
+        try renderer.setDrawColor(colors[row]);
         for (0..cols) |col| {
             if (game.bricks[row][col]) try renderer.fillRect(brickRect(row, col));
         }
     }
 
     // Paddle
-    try renderer.setDrawColor(.rgb(80, 180, 255));
+    try renderer.setDrawColor(gruvbox.aqua);
     try renderer.fillRect(paddleRect(game.paddle_x));
 
     // Ball
-    try renderer.setDrawColor(.rgb(255, 255, 255));
+    try renderer.setDrawColor(gruvbox.fg);
     try renderer.fillRect(game.ball);
 
+    // HUD and messages
+    try renderer.setDrawColor(gruvbox.fg);
     var buf: [64]u8 = undefined;
     const hud = try std.fmt.bufPrint(buf[0 .. buf.len - 1], "Score {d}  Lives {d}  Level {d}", .{ game.score, game.lives, game.level });
     buf[hud.len] = 0;
@@ -226,7 +242,7 @@ pub fn main() !void {
     );
 
     defer both.window.deinit();
-    defer both.renderer.deinit(); // defers run in reverse: renderer goes first
+    defer both.renderer.deinit();
 
     const renderer = both.renderer;
 
