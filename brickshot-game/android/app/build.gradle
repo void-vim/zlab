@@ -1,0 +1,25 @@
+plugins {
+    id 'com.android.application'
+}
+
+// SDL's Java code comes from the same SDL checkout that builds libSDL3.so.
+def sdlDir = System.getenv('SDL_DIR')
+
+android {
+    namespace 'com.jee.brickshot'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.jee.brickshot'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    // The native libraries are built by the workflow and dropped into jniLibs.
+    sourceSets.main.java.srcDirs += "$sdlDir/android-project/app/src/main/java"
+
+    lint { abortOnError false }
+}
